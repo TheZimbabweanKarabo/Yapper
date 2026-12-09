@@ -1,16 +1,14 @@
+import type { ReactElement } from "react";
+import { NavLink } from "react-router-dom";
 import "./Aside.css";
 
-type NavKey = "dashboard" | "recording" | "history";
+type NavKey = "dashboard" | "history";
 
-type AsideProps = {
-  active: NavKey;
-};
-
-const links: { key: NavKey; label: string; href: string; icon: JSX.Element }[] = [
+const links: { key: NavKey; label: string; to: string; icon: ReactElement }[] = [
   {
     key: "dashboard",
     label: "Dashboard / Home",
-    href: "/",
+    to: "/",
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -21,20 +19,9 @@ const links: { key: NavKey; label: string; href: string; icon: JSX.Element }[] =
     ),
   },
   {
-    key: "recording",
-    label: "Recording Studio",
-    href: "/recording",
-    icon: (
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-        <rect x="9" y="2" width="6" height="12" rx="3" />
-        <path d="M5 11a7 7 0 0 0 14 0M12 18v4" />
-      </svg>
-    ),
-  },
-  {
     key: "history",
     label: "Audio & Transcripts History",
-    href: "/history",
+    to: "/history",
     icon: (
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
@@ -44,7 +31,7 @@ const links: { key: NavKey; label: string; href: string; icon: JSX.Element }[] =
   },
 ];
 
-export default function Aside({ active }: AsideProps) {
+export default function Aside() {
   return (
     <aside className="aside">
       <div className="aside-top">
@@ -63,14 +50,17 @@ export default function Aside({ active }: AsideProps) {
 
         <nav className="aside-nav">
           {links.map((l) => (
-            <a
+            <NavLink
               key={l.key}
-              href={l.href}
-              className={`aside-link ${active === l.key ? "aside-link--active" : ""}`}
+              to={l.to}
+              end={l.to === "/"}
+              className={({ isActive }) =>
+                `aside-link ${isActive ? "aside-link--active" : ""}`
+              }
             >
               {l.icon}
               <span>{l.label}</span>
-            </a>
+            </NavLink>
           ))}
         </nav>
       </div>

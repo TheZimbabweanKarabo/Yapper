@@ -108,7 +108,7 @@ export default function History() {
 
   return (
     <div className="hist">
-      <Aside active="history" />
+      <Aside />
 
       <div className="hist-main">
         <Header />

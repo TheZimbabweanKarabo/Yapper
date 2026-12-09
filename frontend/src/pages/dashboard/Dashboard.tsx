@@ -75,7 +75,7 @@ export default function Dashboard() {
 
   return (
     <div className="dash">
-      <Aside active="dashboard" />
+      <Aside />
 
       <div className="dash-main">
         <Header />
