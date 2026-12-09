@@ -1,110 +1,77 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Aside from "./../../components/Aside/Aside";
 import Header from "./../../components/Header/Header";
+import { useConfig, useRecording, useRecordings, useStats } from "../../api/queries";
+import { apiUrl } from "../../api/client";
+import { useUpload } from "../../components/Upload/UploadProvider";
+import { formatBytes, formatDuration, formatDurationLabel, formatHours, formatWhen } from "../../lib/format";
 import "./History.css";
-
-type Recording = {
-  id: number;
-  category: string;
-  when: string;
-  duration: string;
-  title: string;
-  excerpt: string;
-  dialect: string;
-  acc: string;
-  format: string;
-};
-
-const recordings: Recording[] = [
-  {
-    id: 1,
-    category: "Kgotla",
-    when: "Today, 14:32",
-    duration: "18:24 min",
-    title: "Puisano ya Lekgotla la Mochudi",
-    excerpt: "\"Re a lo amogela botlhe mo phuthegong e ya letsatsi. Go botlhokwa thata gore rotlhe re bee maikutlo a rona mo…",
-    dialect: "Sekgatla",
-    acc: "98.4%",
-    format: "FLAC 24-bit / 48kHz",
-  },
-  {
-    id: 2,
-    category: "Kgotla",
-    when: "Yesterday, 09:15",
-    duration: "45:10 min",
-    title: "Thuto ya Temo-Thuo Maun",
-    excerpt: "\"...noka ya Thamalakane e tletse metsi sentle, balemi ba tshwanetse go simolola go lema masimo a bone ka…",
-    dialect: "Setawana (North)",
-    acc: "97.8%",
-    format: "FLAC 24-bit",
-  },
-  {
-    id: 3,
-    category: "Radio Broadcasts",
-    when: "12 May",
-    duration: "12:05 min",
-    title: "Seromamowa sa RB1 - Puisano ya Botsogo",
-    excerpt: "\"Motsamaisi wa thulaganyo o tlhalosa botlhokwa jwa go kenta bana le go netefatsa gore tlhaloganyo e siame mo…",
-    dialect: "Sengwaketse",
-    acc: "99.1%",
-    format: "MP3 320kbps",
-  },
-  {
-    id: 4,
-    category: "Healthcare & Clinical",
-    when: "08 May",
-    duration: "28:30 min",
-    title: "Therisano ya Baoki le Dingaka (Clinic)",
-    excerpt: "\"Molwetse o bolela gore: 'I have severe headache mme gape ke utlwa botlhoko mo mangoleng fa ke tsamaya.' Baoki",
-    dialect: "Code-Switching (TN / EN)",
-    acc: "96.5%",
-    format: "WAV 16-bit",
-  },
-];
-
-const filters: { label: string; count: number; key: string }[] = [
-  { label: "All", count: 37, key: "All" },
-  { label: "Kgotla", count: 14, key: "Kgotla" },
-  { label: "Radio Broadcasts", count: 9, key: "Radio Broadcasts" },
-  { label: "Traditional", count: 8, key: "Traditional" },
-  { label: "Healthcare & Clinical", count: 6, key: "Healthcare & Clinical" },
-];
-
-const segments = [
-  { id: 0, range: "00:00 - 02:15", title: "Opening & Thapelo (Prayer)", speaker: "Moruti / Elder Motsamai", acc: "99.4% Acc" },
-  { id: 1, range: "02:15 - 06:45", title: "Kgosi Address (Tsamaiso)", speaker: "Kgosi Kgafela II", acc: "98.4% Acc" },
-  { id: 2, range: "06:45 - 18:24", title: "Morafe Discussion & Feedback", speaker: "Bakgatla Ba Kgafela Community Reps", acc: "97.6% Acc" },
-];
 
 const speeds = ["0.75x", "1.0x", "1.25x", "1.5x"];
 
-// deterministic waveform so it doesn't change between renders
-const WAVE = Array.from({ length: 90 }, (_, i) =>
-  Math.round(22 + Math.abs(Math.sin(i * 0.9) * 40 + Math.sin(i * 0.31) * 28)),
-);
-
 export default function History() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedId = searchParams.get("id");
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
-  const [selectedId, setSelectedId] = useState(1);
-  const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState("1.0x");
-  const [segment, setSegment] = useState(1);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const { openUpload } = useUpload();
+  const { data: config } = useConfig();
+  const { data: stats } = useStats();
 
-  const progress = 0.37; // 06:45 / 18:24
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(query), 250);
+    return () => clearTimeout(t);
+  }, [query]);
 
-  const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const out = recordings.filter(
-      (r) =>
-        (filter === "All" || r.category === filter) &&
-        (!q || r.title.toLowerCase().includes(q) || r.excerpt.toLowerCase().includes(q)),
-    );
-    return sort === "newest" ? out : [...out].reverse();
-  }, [filter, query, sort]);
+  const { data: list, isLoading, error } = useRecordings({ search: debouncedQuery, category: filter, sort, limit: 50, offset: 0 });
+  const items = useMemo(() => list?.items ?? [], [list]);
+  const categories = list?.categories ?? [{ key: "All", label: "All", count: 0 }];
 
-  const selected = recordings.find((r) => r.id === selectedId) ?? recordings[0];
+  useEffect(() => {
+    if (!selectedId && items.length > 0) {
+      setSearchParams({ id: items[0].id }, { replace: true });
+    }
+  }, [items, selectedId, setSearchParams]);
+
+  const detailId = selectedId ?? items[0]?.id ?? null;
+  const { data: selected, isLoading: detailLoading } = useRecording(detailId);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.playbackRate = Number(speed.replace("x", ""));
+  }, [speed, selected?.id]);
+
+  const togglePlay = async () => {
+    const audio = audioRef.current;
+    if (!audio || !selected?.has_audio) return;
+    if (playing) {
+      audio.pause();
+    } else {
+      await audio.play();
+    }
+  };
+
+  const seekBy = (delta: number) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = Math.max(0, Math.min(audio.duration || effectiveDuration || 0, audio.currentTime + delta));
+  };
+
+  const effectiveDuration = duration || selected?.duration_seconds || 0;
+  const progress = effectiveDuration > 0 ? Math.min(1, currentTime / effectiveDuration) : 0;
+  const waveform = useMemo(() => {
+    if (selected?.waveform && selected.waveform.length > 0) return selected.waveform;
+    return Array.from({ length: 90 }, (_, i) => Math.round(18 + Math.abs(Math.sin(i * 0.9) * 26 + Math.sin(i * 0.31) * 18)));
+  }, [selected]);
 
   return (
     <div className="hist">
@@ -114,10 +81,9 @@ export default function History() {
         <Header />
 
         <div className="hist-content">
-          {/* Title row */}
           <div className="hist-top">
             <div>
-              <span className="hist-label hist-label--orange">CORPUS ARCHIVE • WHISPER V3 SYNCED</span>
+              <span className="hist-label hist-label--orange">CORPUS ARCHIVE • BACKEND SYNCED</span>
               <h1 className="hist-title">Audio &amp; Transcripts History</h1>
             </div>
             <div className="hist-tools">
@@ -128,24 +94,22 @@ export default function History() {
               >
                 Sort: {sort === "newest" ? "Newest First" : "Oldest First"} ⌄
               </button>
-              <button type="button" className="hist-btn">⇪ Upload Audio Files</button>
-              <button type="button" className="hist-btn hist-btn--orange">⤓ Batch Export (SRT / JSON / WAV)</button>
+              <button type="button" className="hist-btn" onClick={openUpload}>⇪ Upload Audio File</button>
             </div>
           </div>
 
-          {/* Search + filters */}
           <div className="hist-search-bar">
             <div className="hist-search">
               <span>⌕</span>
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search in audio recordings, speakers, or Setswana keywords (e.g., 'Kgotla', 'Dikgosi', 'Puso')..."
+                placeholder="Search in recordings, transcripts, or dialect..."
               />
               <span className="hist-mic">🎙</span>
             </div>
             <div className="hist-filters">
-              {filters.map((f) => (
+              {categories.map((f) => (
                 <button
                   key={f.key}
                   type="button"
@@ -159,196 +123,198 @@ export default function History() {
           </div>
 
           <div className="hist-cols">
-            {/* LEFT: list */}
             <div className="hist-left">
               <div className="hist-left-head">
                 <h2>
-                  <span className="hist-dot" /> 37 Audio Files Stored
+                  <span className="hist-dot" /> {list?.total ?? 0} Audio Files Stored
                 </h2>
-                <span className="hist-badge">BW Dialects: 7</span>
+                <span className="hist-badge">Dialects: {stats?.dialect_count ?? 0}</span>
               </div>
 
-              {list.map((r) => {
-                const active = r.id === selectedId;
+              {isLoading && <p className="hist-empty">Loading recordings…</p>}
+              {error && <p className="hist-empty">Could not load recordings.</p>}
+              {!isLoading && !error && items.map((r) => {
+                const active = r.id === detailId;
                 return (
                   <button
                     key={r.id}
                     type="button"
                     className={`hist-item ${active ? "hist-item--active" : ""}`}
-                    onClick={() => setSelectedId(r.id)}
+                    onClick={() => { setPlaying(false); setCurrentTime(0); setDuration(0); setSearchParams({ id: r.id }); }}
                   >
                     <div className="hist-item-meta">
                       {active ? (
-                        <span className="hist-tag-orange">ACTIVE PLAYBACK</span>
+                        <span className="hist-tag-orange">ACTIVE</span>
                       ) : (
                         <span className="hist-tag-dim">{r.category}</span>
                       )}
-                      <span className="hist-when">{r.when}</span>
-                      <span className="hist-dur">◷ {r.duration}</span>
+                      <span className="hist-when">{formatWhen(r.created_at)}</span>
+                      <span className="hist-dur">◷ {formatDurationLabel(r.duration_seconds)}</span>
                     </div>
                     <h3>{r.title}</h3>
-                    <p>{r.excerpt}</p>
+                    <p>{r.excerpt || "No transcript available."}</p>
                     <div className="hist-item-foot">
-                      <span className="hist-badge">{r.dialect}</span>
-                      <span className="hist-badge hist-badge--acc">✓ {r.acc} Acc</span>
-                      <span className="hist-badge hist-badge--dim">{r.format}</span>
+                      {r.dialect && <span className="hist-badge">{r.dialect}</span>}
+                      {r.language && <span className="hist-badge hist-badge--acc">{r.language.toUpperCase()}</span>}
+                      <span className="hist-badge hist-badge--dim">{r.audio_format.toUpperCase()}</span>
                     </div>
                   </button>
                 );
               })}
-              {list.length === 0 && <p className="hist-empty">No recordings match your search.</p>}
+              {!isLoading && !error && items.length === 0 && <p className="hist-empty">No recordings found.</p>}
 
               <div className="hist-storage">
                 <div>
-                  <strong>14.2 hrs Audio Stored on Device</strong>
-                  <span>INT8 Quantized Synced Cache • 1.2 GB</span>
+                  <strong>{stats ? formatHours(stats.total_duration_seconds) : "—"} Audio Stored</strong>
+                  <span>{stats ? formatBytes(stats.total_size_bytes) : "—"} • Backend storage</span>
                 </div>
-                <button type="button" className="hist-btn">Export All (.TAR)</button>
               </div>
             </div>
 
-            {/* RIGHT: detail */}
             <div className="hist-right">
-              {/* Player card */}
               <section className="hist-card hist-player">
-                <div className="hist-player-top">
-                  <div>
-                    <div className="hist-tag-row">
-                      <span className="hist-tag-orange">RECENT RECORDING • ACTIVE PLAYBACK</span>
-                      <span className="hist-label">ID: #BW-MOC-2024-089</span>
+                {detailLoading && <p className="hist-empty">Loading recording…</p>}
+                {!detailLoading && !selected && <p className="hist-empty">Select a recording.</p>}
+                {selected && (
+                  <>
+                    <div className="hist-player-top">
+                      <div>
+                        <div className="hist-tag-row">
+                          <span className="hist-tag-orange">{selected.has_audio ? "AUDIO AVAILABLE" : "METADATA ONLY"}</span>
+                          <span className="hist-label">ID: {selected.id}</span>
+                        </div>
+                        <h2 className="hist-h2">{selected.title}</h2>
+                        <p className="hist-sub">
+                          {selected.dialect ?? "Unspecified dialect"} • {formatWhen(selected.created_at)}
+                        </p>
+                        <p className="hist-sub hist-sub--strong">{selected.audio_format.toUpperCase()} • {formatBytes(selected.size_bytes)}</p>
+                      </div>
+                      <div className="hist-acc-box">
+                        <b>{selected.language ? selected.language.toUpperCase() : "—"}</b>
+                        <span>{config?.model.name ?? "whisper"} / {config?.model.compute_type ?? ""}</span>
+                      </div>
                     </div>
-                    <h2 className="hist-h2">{selected.title}</h2>
-                    <p className="hist-sub">
-                      ⌖ Mochudi Traditional Kgotla, Kgatleng • Recording Date: {selected.when}
-                    </p>
-                    <p className="hist-sub hist-sub--strong">{selected.format} Lossless</p>
-                  </div>
-                  <div className="hist-acc-box">
-                    <b>✓ {selected.acc}</b>
-                    <span>Whisper Large-v3 (Fine-Tuned)</span>
-                  </div>
-                </div>
 
-                <div className="hist-wave" aria-hidden="true">
-                  {WAVE.map((h, i) => {
-                    const done = i / WAVE.length <= progress;
-                    return (
-                      <span
-                        key={i}
-                        className={done ? "hist-wave-bar hist-wave-bar--done" : "hist-wave-bar"}
-                        style={{ height: `${h}%` }}
-                      />
-                    );
-                  })}
-                  <span className="hist-playhead" style={{ left: `${progress * 100}%` }}>
-                    <em>06:45</em>
-                  </span>
-                </div>
-
-                <div className="hist-controls">
-                  <button
-                    type="button"
-                    className="hist-play"
-                    onClick={() => setPlaying((p) => !p)}
-                    aria-label={playing ? "Pause" : "Play"}
-                  >
-                    {playing ? "❚❚" : "▶"}
-                  </button>
-                  <button type="button" className="hist-round" aria-label="Back 10 seconds">↺</button>
-                  <button type="button" className="hist-round" aria-label="Forward 10 seconds">↻</button>
-                  <span className="hist-time">
-                    <b>06:45</b> / 18:24 min
-                  </span>
-                </div>
-
-                <div className="hist-speed-row">
-                  <div className="hist-speeds">
-                    {speeds.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        className={`hist-speed ${speed === s ? "hist-speed--active" : ""}`}
-                        onClick={() => setSpeed(s)}
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="hist-volume">
-                    ♪ <span><i /></span>
-                  </div>
-                </div>
-              </section>
-
-              {/* Transcript card */}
-              <section className="hist-card hist-transcript">
-                <div className="hist-transcript-head">
-                  <h2 className="hist-h2">
-                    <span className="hist-bars-icon">▮▮</span> SYNCHRONIZED TRANSCRIPT
-                  </h2>
-                  <div className="hist-transcript-actions">
-                    <span className="hist-sync">06:45 Synced</span>
-                    <button type="button" className="hist-btn">Copy Text</button>
-                    <button type="button" className="hist-btn">Edit Phonemes</button>
-                  </div>
-                </div>
-
-                <div className="hist-verbatim">
-                  <div className="hist-verbatim-head">
-                    <span>● SETSWANA VERBATIM (SEKGATLA ACOUSTIC MODEL)</span>
-                    <span>Speaker: Kgosi Kgafela II</span>
-                  </div>
-                  <p>
-                    "Re a lo amogela botlhe mo phuthegong e ya letsatsi.{" "}
-                    <mark>Go botlhokwa thata gore rotlhe re bee maikutlo a rona mo pontsheng</mark> ka
-                    kelotlhoko le kagiso mo kgotleng ya Mochudi. A re tsweleleng ka thulaganyo ya rona ya
-                    go buisana ka merero ya motse le ditsamaiso tsa temo-thuo le ditsha."
-                  </p>
-                </div>
-
-                <div className="hist-translation">
-                  <div className="hist-verbatim-head">
-                    <span>⇄ ENGLISH NEURAL TRANSLATION (DIRECT SYNTHESIZED)</span>
-                    <span className="hist-orange">BLEU Score: 41.2</span>
-                  </div>
-                  <p>
-                    "ENGLISH TRANSLATION: 'We welcome you all to today's gathering. It is of utmost
-                    importance that we lay our thoughts openly with care and peace at Mochudi Kgotla. Let
-                    us proceed with our agenda of consulting on communal village developments,
-                    agricultural allocations, and land plots.'"
-                  </p>
-                </div>
-
-                <div className="hist-seg-head">
-                  <span>TIMESTAMP SEGMENTS &amp; SPEAKER DIARIZATION</span>
-                  <span>3 Detected Turns</span>
-                </div>
-                <div className="hist-segments">
-                  {segments.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={`hist-seg ${segment === s.id ? "hist-seg--active" : ""}`}
-                      onClick={() => setSegment(s.id)}
-                    >
-                      <span className="hist-seg-range">{s.range}</span>
-                      <span className="hist-seg-info">
-                        <strong>{s.title}</strong>
-                        <em>{s.speaker}</em>
+                    <div className="hist-wave" aria-hidden="true">
+                      {waveform.map((h, i) => {
+                        const done = i / waveform.length <= progress;
+                        return (
+                          <span
+                            key={i}
+                            className={done ? "hist-wave-bar hist-wave-bar--done" : "hist-wave-bar"}
+                            style={{ height: `${Math.max(8, h)}%` }}
+                          />
+                        );
+                      })}
+                      <span className="hist-playhead" style={{ left: `${progress * 100}%` }}>
+                        <em>{formatDuration(currentTime)}</em>
                       </span>
-                      <span className="hist-seg-acc">{s.acc}</span>
-                      <span className="hist-seg-play">{segment === s.id ? "❚❚" : "▶"}</span>
-                    </button>
-                  ))}
-                </div>
+                    </div>
 
-                <div className="hist-downloads">
-                  <button type="button" className="hist-btn">Download Subtitles (.SRT)</button>
-                  <button type="button" className="hist-btn">Download Audio (.WAV)</button>
-                  <button type="button" className="hist-btn">{"{}"} JSON Timestamps</button>
-                  <button type="button" className="hist-btn hist-btn--dark">Share Transcript Link</button>
-                </div>
+                    {selected.has_audio ? (
+                      <audio
+                        key={selected.id}
+                        ref={audioRef}
+                        src={apiUrl(`/recordings/${selected.id}/audio`)}
+                        preload="metadata"
+                        onPlay={() => setPlaying(true)}
+                        onPause={() => setPlaying(false)}
+                        onLoadedMetadata={(e) => {
+                          setDuration(e.currentTarget.duration || selected.duration_seconds);
+                          setCurrentTime(0);
+                        }}
+                        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+                        onEnded={() => { setPlaying(false); setCurrentTime(0); }}
+                      />
+                    ) : (
+                      <p className="hist-empty">Audio file not available for this seeded record.</p>
+                    )}
+
+                    <div className="hist-controls">
+                      <button
+                        type="button"
+                        className="hist-play"
+                        onClick={togglePlay}
+                        aria-label={playing ? "Pause" : "Play"}
+                        disabled={!selected.has_audio}
+                      >
+                        {playing ? "❚❚" : "▶"}
+                      </button>
+                      <button type="button" className="hist-round" aria-label="Back 10 seconds" onClick={() => seekBy(-10)} disabled={!selected.has_audio}>↺</button>
+                      <button type="button" className="hist-round" aria-label="Forward 10 seconds" onClick={() => seekBy(10)} disabled={!selected.has_audio}>↻</button>
+                      <span className="hist-time">
+                        <b>{formatDuration(currentTime)}</b> / {formatDuration(effectiveDuration)} min
+                      </span>
+                    </div>
+
+                    <div className="hist-speed-row">
+                      <div className="hist-speeds">
+                        {speeds.map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            className={`hist-speed ${speed === s ? "hist-speed--active" : ""}`}
+                            onClick={() => setSpeed(s)}
+                          >
+                            {s}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
               </section>
+
+              {selected && (
+                <section className="hist-card hist-transcript">
+                  <div className="hist-transcript-head">
+                    <h2 className="hist-h2">
+                      <span className="hist-bars-icon">▮▮</span> TRANSCRIPT
+                    </h2>
+                    <div className="hist-transcript-actions">
+                      <a className="hist-btn" href={apiUrl(`/recordings/${selected.id}/export?format=txt`)}>Download TXT</a>
+                      <a className="hist-btn" href={apiUrl(`/recordings/${selected.id}/export?format=srt`)}>Download SRT</a>
+                      <a className="hist-btn" href={apiUrl(`/recordings/${selected.id}/export?format=json`)}>JSON</a>
+                    </div>
+                  </div>
+
+                  <div className="hist-verbatim">
+                    <div className="hist-verbatim-head">
+                      <span>● TRANSCRIPT ({selected.language?.toUpperCase() ?? "AUTO"})</span>
+                      <span>{selected.segment_count} segments</span>
+                    </div>
+                    <p>{selected.transcript_text || "No transcript available."}</p>
+                  </div>
+
+                  {selected.translation_text && (
+                    <div className="hist-translation">
+                      <div className="hist-verbatim-head">
+                        <span>⇄ ENGLISH TRANSLATION</span>
+                        <span className="hist-orange">Whisper translate</span>
+                      </div>
+                      <p>{selected.translation_text}</p>
+                    </div>
+                  )}
+
+                  <div className="hist-seg-head">
+                    <span>TIMESTAMP SEGMENTS</span>
+                    <span>{selected.segments.length} Detected</span>
+                  </div>
+                  <div className="hist-segments">
+                    {selected.segments.map((s) => (
+                      <div key={s.index} className="hist-seg">
+                        <span className="hist-seg-range">{formatDuration(s.start_seconds)} - {formatDuration(s.end_seconds)}</span>
+                        <span className="hist-seg-info">
+                          <strong>{s.text}</strong>
+                          {s.speaker && <em>{s.speaker}</em>}
+                        </span>
+                        <span className="hist-seg-acc">{selected.language?.toUpperCase() ?? ""}</span>
+                      </div>
+                    ))}
+                    {selected.segments.length === 0 && <p className="hist-empty">No segments available.</p>}
+                  </div>
+                </section>
+              )}
             </div>
           </div>
         </div>

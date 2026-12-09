@@ -1,0 +1,92 @@
+[
+  {
+    "id": "seed-1",
+    "title": "Puisano ya Lekgotla la Mochudi",
+    "category": "Kgotla",
+    "dialect": "Sekgatla",
+    "original_filename": "puisano-mochudi.flac",
+    "audio_filename": null,
+    "audio_format": "flac",
+    "size_bytes": 0,
+    "duration_seconds": 1104,
+    "language": "tn",
+    "language_probability": 0.98,
+    "model_name": "seed",
+    "processing_seconds": null,
+    "transcript_text": "Re a lo amogela botlhe mo phuthegong e ya letsatsi. Go botlhokwa thata gore rotlhe re bee maikutlo a rona mo pontsheng ka kelotlhoko le kagiso mo kgotleng ya Mochudi. A re tsweleleng ka thulaganyo ya rona ya go buisana ka merero ya motse le ditsamaiso tsa temo-thuo le ditsha.",
+    "translation_text": "We welcome you all to today's gathering. It is of utmost importance that we lay our thoughts openly with care and peace at Mochudi Kgotla. Let us proceed with our agenda of consulting on communal village developments, agricultural allocations, and land plots.",
+    "waveform": null,
+    "created_at": "2026-12-09T14:32:00+00:00",
+    "segments": [
+      {"index": 0, "start_seconds": 0, "end_seconds": 135, "text": "Re a lo amogela botlhe mo phuthegong e ya letsatsi.", "speaker": null},
+      {"index": 1, "start_seconds": 135, "end_seconds": 405, "text": "Go botlhokwa thata gore rotlhe re bee maikutlo a rona mo pontsheng ka kelotlhoko le kagiso mo kgotleng ya Mochudi.", "speaker": null},
+      {"index": 2, "start_seconds": 405, "end_seconds": 1104, "text": "A re tsweleleng ka thulaganyo ya rona ya go buisana ka merero ya motse le ditsamaiso tsa temo-thuo le ditsha.", "speaker": null}
+    ]
+  },
+  {
+    "id": "seed-2",
+    "title": "Thuto ya Temo-Thuo Maun",
+    "category": "Kgotla",
+    "dialect": "Setawana (North)",
+    "original_filename": "temo-thuo-maun.flac",
+    "audio_filename": null,
+    "audio_format": "flac",
+    "size_bytes": 0,
+    "duration_seconds": 2710,
+    "language": "tn",
+    "language_probability": 0.97,
+    "model_name": "seed",
+    "processing_seconds": null,
+    "transcript_text": "Noka ya Thamalakane e tletse metsi sentle monongwaga. Balemi ba tshwanetse go simolola go baakanya masimo a bone pele ga pula ya ntlha e na.",
+    "translation_text": null,
+    "waveform": null,
+    "created_at": "2026-12-08T09:15:00+00:00",
+    "segments": [
+      {"index": 0, "start_seconds": 0, "end_seconds": 2710, "text": "Noka ya Thamalakane e tletse metsi sentle monongwaga. Balemi ba tshwanetse go simolola go baakanya masimo a bone pele ga pula ya ntlha e na.", "speaker": null}
+    ]
+  },
+  {
+    "id": "seed-3",
+    "title": "Seromamowa sa RB1 - Puisano ya Botsogo",
+    "category": "Radio Broadcasts",
+    "dialect": "Sengwaketse",
+    "original_filename": "rb1-botsogo.mp3",
+    "audio_filename": null,
+    "audio_format": "mp3",
+    "size_bytes": 0,
+    "duration_seconds": 725,
+    "language": "tn",
+    "language_probability": 0.99,
+    "model_name": "seed",
+    "processing_seconds": null,
+    "transcript_text": "Kgang-kgolo gompieno mo seromamoweng ke go tlhatlhoba gore maikaelelo a tsa botsogo a goroga jang mo magaeng a rona otlhe.",
+    "translation_text": null,
+    "waveform": null,
+    "created_at": "2026-05-12T10:00:00+00:00",
+    "segments": [
+      {"index": 0, "start_seconds": 0, "end_seconds": 725, "text": "Kgang-kgolo gompieno mo seromamoweng ke go tlhatlhoba gore maikaelelo a tsa botsogo a goroga jang mo magaeng a rona otlhe.", "speaker": null}
+    ]
+  },
+  {
+    "id": "seed-4",
+    "title": "Therisano ya Baoki le Dingaka (Clinic)",
+    "category": "Healthcare & Clinical",
+    "dialect": "Code-Switching (TN / EN)",
+    "original_filename": "clinic-consult.wav",
+    "audio_filename": null,
+    "audio_format": "wav",
+    "size_bytes": 0,
+    "duration_seconds": 1710,
+    "language": "tn",
+    "language_probability": 0.96,
+    "model_name": "seed",
+    "processing_seconds": null,
+    "transcript_text": "Molwetse o bolela gore: 'I have severe headache mme gape ke utlwa botlhoko mo mangoleng fa ke tsamaya.' Baoki ba tsibogela ka go botsa dipotso tse dingwe.",
+    "translation_text": "The patient says: 'I have severe headache and I also feel pain in my knees when I walk.' The nurses respond by asking more questions.",
+    "waveform": null,
+    "created_at": "2026-05-08T08:00:00+00:00",
+    "segments": [
+      {"index": 0, "start_seconds": 0, "end_seconds": 1710, "text": "Molwetse o bolela gore: 'I have severe headache mme gape ke utlwa botlhoko mo mangoleng fa ke tsamaya.' Baoki ba tsibogela ka go botsa dipotso tse dingwe.", "speaker": null}
+    ]
+  }
+]

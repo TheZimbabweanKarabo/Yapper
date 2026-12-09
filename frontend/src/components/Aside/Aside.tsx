@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import { NavLink } from "react-router-dom";
+import { useConfig } from "../../api/queries";
 import "./Aside.css";
 
 type NavKey = "dashboard" | "history";
@@ -32,6 +33,13 @@ const links: { key: NavKey; label: string; to: string; icon: ReactElement }[] = 
 ];
 
 export default function Aside() {
+  const { data: config } = useConfig();
+  const userName = config?.user.name ?? "…";
+  const userRole = config?.user.role ?? "";
+  const appName = config?.app.name ?? "Yapper";
+  const modelLabel = config?.app.model_label ?? "Speech-to-text";
+  const version = config?.app.version ?? "";
+
   return (
     <aside className="aside">
       <div className="aside-top">
@@ -42,10 +50,10 @@ export default function Aside() {
             </svg>
           </div>
           <div className="aside-brand-text">
-            <span className="aside-brand-name">YAPPER</span>
-            <span className="aside-brand-sub">Setswana Whisper model</span>
+            <span className="aside-brand-name">{appName.toUpperCase()}</span>
+            <span className="aside-brand-sub">{modelLabel}</span>
           </div>
-          <span className="aside-version">v3-STT</span>
+          {version && <span className="aside-version">{version}</span>}
         </div>
 
         <nav className="aside-nav">
@@ -73,8 +81,8 @@ export default function Aside() {
           </svg>
         </div>
         <div className="aside-user-info">
-          <strong>Daniel</strong>
-          <span>Acoustic Lead</span>
+          <strong>{userName}</strong>
+          <span>{userRole}</span>
         </div>
         <button className="aside-logout" type="button" aria-label="Log out">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

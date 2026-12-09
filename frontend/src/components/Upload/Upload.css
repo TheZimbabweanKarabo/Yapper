@@ -1,0 +1,19 @@
+.upload-backdrop{position:fixed;inset:0;background:rgba(5,13,26,.6);display:flex;align-items:center;justify-content:center;z-index:1000;padding:24px}
+.upload-modal{width:min(640px,100%);background:#0f1e33;border:1px solid #263a57;border-radius:14px;padding:22px;color:#e8eef8;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.upload-head{display:flex;justify-content:space-between;gap:16px;margin-bottom:18px}
+.upload-kicker{font-size:10px;letter-spacing:.12em;color:#ff8a3d;font-weight:700}
+.upload-head h2{margin:6px 0 4px;font-size:28px}
+.upload-head p{margin:0;color:#93a7c4;font-size:13px}
+.upload-close{background:none;border:none;color:#93a7c4;font-size:28px;cursor:pointer;line-height:1}
+.upload-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;flex:1}
+.upload-field span{font-size:11px;color:#93a7c4;text-transform:uppercase;letter-spacing:.06em}
+.upload-field input,.upload-field select{background:#0a1628;border:1px solid #2a3f5f;color:#e8eef8;border-radius:8px;padding:11px 12px;font:inherit}
+.upload-field small{color:#7087a8;font-size:11px}
+.upload-row{display:flex;gap:14px}
+.upload-check{display:flex;align-items:center;gap:10px;margin:8px 0 14px;color:#c8d7eb;font-size:13px}
+.upload-error{color:#ff8f8f;background:#3a1820;border:1px solid #7a2f3a;padding:10px 12px;border-radius:8px;margin:0 0 14px;font-size:13px}
+.upload-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+.upload-btn{padding:11px 16px;border-radius:8px;border:1px solid #3a4f6d;background:#15253d;color:#e8eef8;cursor:pointer;font:inherit;font-size:13px}
+.upload-btn:disabled{opacity:.6;cursor:not-allowed}
+.upload-btn--primary{background:#ff8a3d;color:#08111f;border-color:#ff8a3d;font-weight:700}
+@media (max-width:700px){.upload-row{flex-direction:column;gap:0}}

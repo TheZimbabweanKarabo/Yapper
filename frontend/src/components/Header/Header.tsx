@@ -1,9 +1,11 @@
+import { useUpload } from "../Upload/UploadProvider";
 import "./Header.css";
 
 export default function Header() {
+  const { openUpload } = useUpload();
   return (
     <header className="hdr">
-      <button className="hdr-record" type="button">
+      <button className="hdr-record" type="button" onClick={openUpload}>
         <span className="hdr-record-dot" />
         Quick Record
       </button>

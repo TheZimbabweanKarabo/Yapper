@@ -8,8 +8,15 @@ services:
       WHISPER_DEVICE: cpu
       WHISPER_COMPUTE_TYPE: int8
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+      DATA_DIR: /app/data
+      DATABASE_URL: sqlite:////app/data/yapper.db
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      SEED_ON_STARTUP: ${SEED_ON_STARTUP:-true}
+      SEED_FILE: ${SEED_FILE:-/app/seed/recordings.json}
     volumes:
       - model-cache:/root/.cache/huggingface
+      - yapper-data:/app/data
 
 volumes:
   model-cache:
+  yapper-data:
